@@ -1,0 +1,546 @@
+\documentclass[aspectratio=169, 14pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{stmaryrd}
+\usepackage{amsmath}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+
+\setbeamercolor{frametitle}{bg=blue!10!white, fg=blue!80!black}
+\setbeamercolor{title}{fg=white, bg=blue!70!black}
+\setbeamercolor{block title}{bg=blue!60!black, fg=white}
+\setbeamercolor{block body}{bg=blue!5!white}
+\setbeamercolor{block title alerted}{bg=red!60!black, fg=white}
+\setbeamercolor{block body alerted}{bg=red!5!white}
+\setbeamercolor{block title example}{bg=green!50!black, fg=white}
+\setbeamercolor{block body example}{bg=green!5!white}
+
+% Activer et configurer les symboles de navigation flottants standard
+\setbeamertemplate{navigation symbols}{\insertslidenavigationsymbol\insertframenavigationsymbol\insertbackfindforwardnavigationsymbol}
+
+% Personnalisation du footline (Auteur, Numéro, Titre, Date+Page)
+\makeatletter
+\setbeamertemplate{footline}
+{
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.18\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+    \usebeamerfont{author in head/foot}\insertshortauthor
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.12\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+    XXXXX
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.40\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.25ex,dp=1ex,right]{title in head/foot}%
+    \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{1em}
+    \insertframenumber{} \hspace*{2ex} 
+  \end{beamercolorbox}}%
+  \vskip0pt%
+}
+\makeatother
+
+\usepackage{listings}
+% Configuration de listings pour Python
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\fontsize{5.5}{6.5}\selectfont,
+    keywordstyle=\color{blue},
+    commentstyle=\color{red},
+    moredelim=[l][\color{gray}]{\#\ -\*-},
+    moredelim=[is][\color{green!50!black}]{§}{§},
+    stringstyle=\color{green!50!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    stepnumber=1,
+    numbersep=8pt,
+    xleftmargin=12pt,
+    backgroundcolor=\color{white},
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    frame=none,
+    tabsize=4,
+    captionpos=b,
+    breaklines=true,
+    breakatwhitespace=false,
+    escapeinside={(*@}{@*)},
+    literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ô}{{\^o}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1 {È}{{\`E}}1 {À}{{\`A}}1 {ê}{{\^e}}1 {î}{{\^i}}1 {û}{{\^u}}1 {ë}{{\"e}}1,
+}
+
+% Commande pour la description principale du programme (Cadre rouge, flottant)
+\newcommand{\maincommentbox}[1]{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[draw=red, fill=red!5, text width=9.2cm, rounded corners=1pt, inner sep=1.2pt, anchor=north east] 
+        at ([xshift=-0.15cm, yshift=-0.8cm]current page.north east) {
+            \fontsize{5.2}{3.8}\selectfont \color{red!80!black} \raggedright #1\par
+        };
+    \end{tikzpicture}
+}
+
+% Commande pour les boites de commentaires (Cadre orange, flottant à droite)
+\newcommand{\commentbox}[2]{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[draw=orange, fill=orange!5, text width=4.5cm, rounded corners=1pt, inner sep=1.2pt, anchor=north west] (box) at ([xshift=10.0cm, yshift=#1]current page.north west) {
+            \fontsize{4.8}{3.5}\selectfont \color{orange!80!black} \raggedright \textbf{#2}\par
+        };
+    \end{tikzpicture}
+}
+
+% Commande pour une annotation discrète en bas de page (zone visible sans gêner le code)
+\newcommand{\codeannotation}[1]{%
+    \begin{tikzpicture}[remember picture,overlay]
+        \node[fill=blue!10, draw=blue!30, rounded corners=2pt, inner sep=2pt, anchor=south east, xshift=-0.2cm, yshift=0.7cm] 
+        at (current page.south east) {
+            \fontsize{6}{5}\selectfont \color{blue!70!black} \textbf{#1}
+        };
+    \end{tikzpicture}
+}
+
+% Couleurs
+\definecolor{myred}{RGB}{255,0,0}
+\definecolor{mygreen}{RGB}{0,176,80}
+\definecolor{myblue}{RGB}{0,102,204}
+
+% --- Commandes d'annotation précises ---
+% Marqueur invisible pour ancrer un commentaire à une ligne de code
+\newcommand{\marker}[1]{\tikz[remember picture, overlay, baseline=(#1.base)] \node (#1) {};}
+
+% Boite de commentaire alignée verticalement avec un marqueur (#2) et horizontalement à droite (Teinte bleue)
+\newcommand{\sidebox}[3][0.1cm]{%
+    \begin{tikzpicture}[remember picture, overlay]
+        \coordinate (Xpos) at ([xshift=10.3cm]current page.north west);
+        \node[draw=myblue, fill=myblue!5, text width=4.0cm, rounded corners=1pt, inner sep=1.2pt, anchor=west] 
+        at ([yshift=#1]#2 -| Xpos) {
+            \fontsize{4.8}{3.5}\selectfont \color{myblue!80!black} \raggedright \textbf{#3}\par
+        };
+    \end{tikzpicture}
+}
+
+% Version bleue (alias de sidebox maintenant)
+\newcommand{\sideboxblue}[3][0.1cm]{\sidebox[#1]{#2}{#3}}
+
+
+% Configuration des listes
+\setbeamertemplate{itemize items}[default]
+\setbeamertemplate{enumerate items}[circle]
+
+\usetikzlibrary{arrows.meta, positioning, calc, decorations.pathreplacing, shapes.geometric}
+\title{Représentation cactus des coupes minimales}
+\subtitle{TIPE informatique}
+\author[Tianrui JIANG]{Tianrui JIANG}
+\date[16 mai 2026]{16 mai 2026}
+
+\begin{document}
+
+% Page 1 : Titre
+\begin{frame}
+    \titlepage
+\end{frame}
+
+
+% Page 3 : Notations et définitions des degrés
+\begin{frame}{Notations et définitions des degrés}
+    \small
+    Soit $G = (V,E)$ un graphe. Pour deux sous-ensembles de sommets $A, B \subset V$ disjoints, on note $C(A,B)$ le nombre d'arêtes reliant un sommet de $A$ à un sommet de $B$.
+    
+    \vspace{0.6cm}
+    On définit pour $X, Y \subset V$ :
+    \begin{itemize}
+        \item \textbf{Degré d'une coupe :} $d(X) = C(X, V-X)$
+        \item \textbf{Degré relatif :} $d(X,Y) = C(X-Y, Y-X)$
+        \item \textbf{Degré croisé :} $\overline{d}(X,Y) = C(X \cap Y, V - (X \cup Y))$
+    \end{itemize}
+\end{frame}
+
+
+
+% Page 3 : Lemme 1 et 2
+\begin{frame}
+    \textbf{Lemme 1 (Unicité des parties d'une coupe).} \textit{Soit $\emptyset \varsubsetneq X \varsubsetneq V$ et $\emptyset \varsubsetneq Y \varsubsetneq V$. Si $\Delta(X) = \Delta(Y)$, alors $X = Y$ ou $X = V-Y$.}
+    
+    \vspace{0.8cm}
+    \textbf{Lemme 2.}
+    \small
+    \begin{align}
+        d(X) + d(Y) & = d(X \cap Y) + d(X \cup Y) + 2d(X,Y) \tag{1} \\
+        d(X) + d(Y) & = d(X-Y) + d(Y-X) + 2\overline{d}(X,Y) \tag{2} \\
+        d(X \cap Y) & = d(X \cap Y, X-Y) + d(X \cap Y, Y-X) + \overline{d}(X,Y) \tag{3} \\
+        d(X) - \overline{d}(X,Y) & = d(X-Y) - d(X-Y, X \cap Y) + d(X \cap Y, Y-X) \tag{4} \\
+        d(\{ x, y\}) & = d(x) + d(y) - 2d(x,y) \tag{5}
+    \end{align}
+\end{frame}
+
+% Page 4 : Proposition et Lemme fondamental
+\begin{frame}
+    \textbf{Proposition.}
+    \textit{Soit $G$ un graphe $k$-arête-connexe et $X, Y$ deux ensembles parfaits croisés. Alors $X-Y$, $Y-X$, $X \cap Y$ et $X \cup Y$ sont parfaits. De plus $d(X,Y) = 0$ et $\overline{d}(X,Y) = 0$.}
+
+    \vspace{1.0cm}
+    \textbf{Lemme fondamental.}
+    \textit{Soit $G = (V, E)$ un graphe $k$-arête-connexe qui possède une coupe minimale non dégénérée où toute coupe minimale non dégénérée croise une autre coupe minimale non dégénérée. Alors $k$ est pair et le cactus de $G$ forme un cycle dont chaque arête représente $k/2$ arêtes parallèles.}
+\end{frame}
+
+% Page 5 : Théorème DKL
+\begin{frame}
+    \textbf{Théorème (DKL).} \textit{Soit $k \in \mathbb{N}^*$ et $G = (V,E)$ un graphe dont la cardinalité de la coupe minimale est $k$. Il existe un cactus $C = (U,F)$ et une application $\varphi : V \to U$ tels que pour toute coupe minimale de $C$ (consistant en un pont ou en deux arêtes d'un même cycle) séparant $U$ en $U_1$ et $U_2$, les ensembles $\varphi^{-1}(U_1)$ et $\varphi^{-1}(U_2)$ forment une coupe minimale de $G$. De plus, toute coupe minimale de $G$ peut être construite de cette manière. Autrement dit, $X$ est un ensemble parfait de $G$ si et seulement si $\varphi(X)$ est un ensemble parfait de $C$.}
+\end{frame}
+
+
+
+
+
+
+% Page 6 : Algorithme de Karger et Propriété 1
+\begin{frame}
+    \scriptsize
+    \hrule
+    \vspace{0.1cm}
+    \textbf{Algorithme 1 :} Algorithme de Karger - Procédure \textit{Contract(G, k)} \\
+    \vspace{0.05cm}
+    \hrule
+    \vspace{0.1cm}
+    \textbf{Données :} Un graphe $G$ avec $n$ sommets, un entier $k$ \\
+    \textbf{tant que} $G$ possède au moins $k+1$ sommets \textbf{faire} \\
+    \hspace*{0.4cm}\begin{tabular}{@{\vrule width 0.6pt\hspace{0.2cm}}l}
+        Choisir une arête aléatoire $(v,w)$ proportionnellement à son poids; \\
+        Contracter l'arête $(v,w)$;
+    \end{tabular} \\
+    \textbf{retourner} $G$ \\
+    \vspace{0.1cm}
+    \hrule
+
+    \vspace{0.8cm}
+    \small
+    \textbf{Propriété 1.} 
+    \textit{Une coupe minimale survit aux contractions jusqu'à $k$ sommets avec une probabilité $P \geq \frac{\binom{k}{2}}{\binom{n}{2}}$.}
+\end{frame}
+
+% Page 7 : Algorithme de Karger-Stein et Propriété 2
+\begin{frame}
+    \scriptsize
+    \hrule
+    \vspace{0.1cm}
+    \textbf{Algorithme 2 :} Algorithme de Karger-Stein - Procédure \textit{RecursiveContract(G)} \\
+    \vspace{0.05cm}
+    \hrule
+    \vspace{0.1cm}
+    \textbf{Données :} Un graphe $G$ avec $n$ sommets \\
+    \textbf{si} $G$ possède moins de 7 sommets \textbf{alors} \\
+    \hspace*{0.4cm}\begin{tabular}{@{\vrule width 0.6pt\hspace{0.2cm}}l}
+        $G' \gets Contract(G, 2)$; \\
+        \textbf{retourner} la valeur de la coupe $(A, B)$ dans $G'$
+    \end{tabular} \\
+    \textbf{sinon} \\
+    \hspace*{0.4cm}\begin{tabular}{@{\vrule width 0.6pt\hspace{0.2cm}}l}
+        \textbf{répéter} \\
+        \hspace*{0.4cm}\begin{tabular}{@{\vrule width 0.6pt\hspace{0.2cm}}l}
+            $G' \gets Contract(G, \lceil \frac{n}{\sqrt{2}} + 1 \rceil)$; \\
+            $RecursiveContract(G')$;
+        \end{tabular} \\
+        \textbf{jusqu'à} deux fois; \\
+        \textbf{retourner} la plus petite des deux valeurs obtenues
+    \end{tabular} \\
+    \vspace{0.1cm}
+    \hrule
+
+    \vspace{0.8cm}
+    \small
+    \textbf{Propriété 2.} 
+    \textit{La complexité de RecursiveContract($G$) est $O(n^2 \log n)$.}
+
+    \vspace{0.4cm}
+    \textbf{Propriété 3.} 
+    \textit{RecursiveContract trouve une coupe minimale avec une probabilité $P \geq \frac{1}{10 \ln n}$.}
+\end{frame}
+
+% Page 8 : Démonstration Propriété 2
+\begin{frame}
+    \small
+    \textbf{Démonstration de la Propriété 2.}
+
+    \vspace{0.2cm}
+    \footnotesize
+    Comme remarqué en haut, Contract($G, \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil$) s'exécute en temps $O\left(n \left( n - \left\lceil \frac{n}{\sqrt{2} + 1} \right\rceil \right) \right) = O(n^2)$. Nous avons une relation récursive sur le temps d'exécution :
+    $$T(n) = 2 \left(n^2 + T\left( \left\lceil \frac{n}{\sqrt{2} + 1} \right\rceil \right) \right)$$
+    Par récurrence, nous pouvons établir $T(n) = O(n^2 \log n)$. 
+    Soit la taille du graphe à la $k$-ème itération est $n_k$. Donc $n_1 = n$, $n_{k+1} = \left\lceil n_k/\sqrt{2} + 1 \right\rceil$. Avec une implémentation naïve avec une matrice d'adjacence, nous utilisons $O(n_k^2)$ en espace. Donc au total, cela fait $O(\sum n_k^2) = O(n^2)$ en espace.
+\end{frame}
+
+% Page 9 : Démonstration Propriété 3
+\begin{frame}
+    \small
+    \textbf{Démonstration de la Propriété 3.}
+
+    \vspace{0.2cm}
+    \footnotesize
+    Par la propriété 1, la probabilité qu'une coupe minimale survive la contraction est d'au moins $\frac{\left\lceil n/\sqrt{2} + 1 \right\rceil (\left\lceil n/\sqrt{2} + 1 \right\rceil - 1)}{n(n-1)} \geq \frac{1}{2}$. Pour le cas de base ($n \leq 6$), $P \geq \frac{1}{\binom{6}{2}} = \frac{1}{15}$. Par récurrence, pour $P(n)$ la borne inférieure :
+    $$P(n) \geq \begin{cases} 1 - (1 - \frac{1}{2} P(\left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil ))^2 & \text{si } n \geq 7, \\ \frac{1}{15} & \text{sinon.} \end{cases}$$
+    D'ou $p_0 = \frac{1}{15}$, $p_{k+1} \geq p_k - \frac{1}{4} p_k^2$. Soit $z_k = \frac{4}{p_k} - 1$, on a $z_0 = 59$ et $z_{k+1} \leq z_k + 1 + \frac{1}{z_k}$. Comme $z_k \geq 3$ (car $z_0 = 59$), on a $z_{k+1} \leq z_k + 1 + \frac{1}{z_k} \leq z_k + \frac{4}{3}$. D'où $z_k \leq z_0 + \frac{4}{3}k$, soit :
+    $$p_k = \frac{4}{z_k+1} \geq \frac{4}{60+\frac{4}{3}k} = \frac{1}{15+\frac{k}{3}}$$
+\end{frame}
+
+% Page 9 : Démonstration Propriété 3 (suite)
+\begin{frame}
+    \small
+    \textbf{Démonstration de la Propriété 3 (suite).}
+
+    \vspace{0.2cm}
+    \footnotesize
+    Regardons la profondeur de la récursion. Initialement $t_1 = n$ et $t_{k+1} = \left\lceil \frac{t_k}{\sqrt{2}} + 1 \right\rceil < \frac{t_k}{\sqrt{2}} + 2$. On en déduit $t_{k+1} - (4+2\sqrt{2}) < \frac{1}{\sqrt{2}} (t_k - (4+2\sqrt{2}))$, d'où :
+    $$t_k - (4+2\sqrt{2}) < \left( \frac{1}{\sqrt{2}} \right)^{k-1} n$$
+    La profondeur $k$ vérifie $t_k \geq 7$, donc $3 - 2\sqrt{2} < \left(\frac{1}{\sqrt{2}}\right)^{k-1} n$. D'où $k \leq 2 \log_2 n + 6$.
+    
+    On obtient finalement :
+    \[p_k \geq \frac{1}{15+\frac{1}{3}(2\log_2 n + 6)} = \frac{1}{17+\frac{2}{3 \ln 2}\ln n} \geq \frac{1}{10 \ln n} \quad (\text{car } n \geq 7) \]
+\end{frame}
+
+% Page 11 : Explication du changement de variable
+\begin{frame}
+    \small
+    \textbf{Remarque : Justification heuristique de $z_k = \frac{4}{p_k} - 1$.}
+
+    \vspace{0.2cm}
+    \footnotesize
+    La relation de récurrence sur la probabilité s'écrit $p_{k+1} \approx p_k - \frac{1}{4} p_k^2$. 
+    
+    L'équation différentielle analogue est $y' = - \frac{1}{4} y^2$, qui se résout en :
+    $$-\frac{1}{y} = -\frac{1}{4}t + C \implies \frac{4}{y} = t + C'$$
+    On s'attend donc à ce que $\frac{4}{p_k}$ croisse de manière affine avec $k$.
+    
+    Plus précisément, un développement limité donne :
+    $$\frac{4}{p_{k+1}} \approx \frac{4}{p_k (1 - \frac{p_k}{4})} = \frac{4}{p_k} \left( 1 + \frac{p_k}{4} + O(p_k^2) \right) = \frac{4}{p_k} + 1 + O(p_k)$$
+    La quantité $\frac{4}{p_k}$ augmente donc d'environ $+1$ à chaque itération. 
+    
+    En posant $p_k = \frac{4}{z_k+1}$, on obtient exactement l'inégalité :
+    $$\frac{4}{p_{k+1}} \leq \frac{z_k+1}{1 - \frac{1}{z_k+1}} = \frac{(z_k+1)^2}{z_k} = z_k + 2 + \frac{1}{z_k}$$
+    D'où $z_{k+1} = \frac{4}{p_{k+1}} - 1 \leq z_k + 1 + \frac{1}{z_k}$, ce qui formalise rigoureusement cette croissance presque linéaire.
+\end{frame}
+
+% Page 12 : L'alternative z_k = 4/p_k
+\begin{frame}
+    \small
+    \textbf{Remarque : Pourquoi ne pas simplement poser $z'_k = \frac{4}{p_k}$ ?}
+
+    \vspace{0.2cm}
+    \footnotesize
+    Si l'on pose de manière plus directe $z'_k = \frac{4}{p_k}$, la relation $p_{k+1} \geq p_k - \frac{1}{4} p_k^2$ se traduit par :
+    $$\frac{4}{z'_{k+1}} \geq \frac{4}{z'_k} - \frac{4}{(z'_k)^2} = \frac{4(z'_k - 1)}{(z'_k)^2}$$
+    En passant à l'inverse, on obtient :
+    $$z'_{k+1} \leq \frac{(z'_k)^2}{z'_k - 1} = \frac{(z'_k)^2 - 1 + 1}{z'_k - 1} = z'_k + 1 + \frac{1}{z'_k - 1}$$
+    
+    On observe exactement la même dynamique globale : la séquence augmente de $1$ à chaque itération.
+    
+    Le changement de variable initial $z_k = \frac{4}{p_k} - 1$ n'est donc qu'une astuce algébrique pour obtenir le reste $\frac{1}{z_k}$ au lieu de $\frac{1}{z'_k - 1}$. Les deux approches sont fondamentalement équivalentes et mènent à la même conclusion asymptotique.
+\end{frame}
+
+
+\iffalse
+% Page 4 : Historique 1
+\begin{frame}{Les coupes minimales en 1955}
+    \vspace{0.2cm}
+    \begin{columns}[c]
+        \begin{column}{0.42\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{my_images/myslide_page_4_left.jpeg}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[height=0.7\textheight,keepaspectratio]{my_images/myslide_page_4_right.jpeg}
+        \end{column}
+    \end{columns}
+    \vspace{0.1cm}
+    \tiny \textbf{Reference:} T. E. Harris and F. S. Ross, "Fundamentals of a Method for Evaluating Rail Net Capacities," RAND Corporation, Santa Monica, CA, Research Memorandum RM-1573, Oct. 1955. [Declassified 1999].
+\end{frame}
+
+% Page 5 : Historique 2
+\begin{frame}{Les coupes minimales en 1955}
+    \vspace{0.2cm}
+    \begin{columns}[c]
+        \begin{column}{0.35\textwidth}
+            \centering
+            \includegraphics[width=\textwidth,height=0.65\textheight,keepaspectratio]{my_images/myslide_page_5_left.jpeg}
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \centering
+            \includegraphics[width=\textwidth,keepaspectratio]{my_images/myslide_page_5_right.jpeg}
+        \end{column}
+    \end{columns}
+    \vspace{0.1cm}
+    \tiny \textbf{Reference:} T. E. Harris and F. S. Ross, "Fundamentals of a Method for Evaluating Rail Net Capacities," RAND Corporation, Santa Monica, CA, Research Memorandum RM-1573, Oct. 1955. [Declassified 1999].
+\end{frame}
+
+% Page 6 : Applications
+\begin{frame}
+    \frametitle{Les applications des coupes minimales \\ 
+    \normalsize\normalfont Identifier le goulot d'étranglement dans un réseau}
+    
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \Large Réseau de transport \\
+            \vspace{0.3cm}
+            \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{my_images/myslide_page_6_left.jpeg}
+            
+            \vspace{0.1cm}
+            \raggedright
+            \small\textbf{Credit photo: \href{https://fr.wikipedia.org/wiki/Salaryman\#/media/Fichier:Rush_hour_Tokyo.jpg}{\textcolor{myblue}{Wikipedia}}}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \Large Réseau informatique \\
+            \vspace{0.3cm}
+            \includegraphics[width=\textwidth,height=0.5\textheight,keepaspectratio]{my_images/myslide_page_6_right.jpeg}
+            
+            \vspace{0.1cm}
+            \raggedright
+            \small\textbf{Credit photo: \href{https://fr.wikipedia.org/wiki/Segment_de_r\%C3\%A9seau\#/media/Fichier:Network.jpg}{\textcolor{myblue}{Wikipedia}}}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% Page 7 : Applications - Segmentation d'image
+\begin{frame}
+    \frametitle{Les applications des coupes minimales \\ 
+    \normalsize\normalfont Segmenter une image en régions distincts}
+    
+    \vspace{-0.2cm}
+    \begin{center}
+        \includegraphics[width=0.95\textwidth,height=0.65\textheight,keepaspectratio]{my_images/page7_img6.jpeg}
+    \end{center}
+    
+    \vspace{-0.3cm}
+    \raggedright
+    \small\textbf{Credit photo: \href{https://www.youtube.com/watch?v=L1vEMuKtTKw}{\textcolor{myblue}{YouTube}}}
+\end{frame}
+
+% Page 8 : Applications - Partitionnement de circuits
+\begin{frame}
+    \frametitle{Les applications des coupes minimales \\ 
+    \normalsize\normalfont Partitionner efficacement des circuits électroniques}
+    
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.9\textwidth,height=0.6\textheight,keepaspectratio]{my_images/page8_img7.jpeg}
+            
+            \vspace{0.1cm}
+            \raggedright
+            \small\textbf{Credit photo: \href{https://fr.wikipedia.org/wiki/Fichier:Pcb.jpg}{\textcolor{myblue}{Wikipedia}}}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=0.9\textwidth,height=0.6\textheight,keepaspectratio]{my_images/page8_img6.jpeg}
+            
+            \vspace{0.1cm}
+            \raggedright
+            \small\textbf{Credit photo: \href{https://upload.wikimedia.org/wikipedia/commons/4/4e/Diopsis.jpg}{\textcolor{myblue}{Wikipedia}}}
+        \end{column}
+    \end{columns}
+\end{frame}
+\fi
+
+% Page 9 : Quelques exemples de cactus
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_simple.png}
+    \end{center}
+\end{frame}
+
+% Page 10 : Quelques exemples de cactus (suite)
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_k5.png}
+    \end{center}
+\end{frame}
+
+% Page 11 : Quelques exemples de cactus (suite)
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_dense.png}
+    \end{center}
+\end{frame}
+
+% Page 12 : Quelques exemples de cactus (suite)
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_pondere.png}
+    \end{center}
+\end{frame}
+
+% Page 13 : Quelques exemples de cactus (suite)
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=0.8\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_pondere2.png}
+    \end{center}
+\end{frame}
+
+% Page 14 : Quelques exemples de cactus (suite)
+\begin{frame}{Quelques exemples de cactus}
+    \begin{center}
+        \includegraphics[width=\textwidth,height=0.7\textheight,keepaspectratio]{my_images/cactus_exemple.png}
+    \end{center}
+    \vspace{-0.2cm}
+    \scriptsize\textbf{Credit exemple:} \\
+    \tiny U. Brandes, S. Cornelsen, and D. Wagner, \textit{How to Draw the Minimum Cuts of a Planar Graph}, Proceedings of the 8\textsuperscript{th} International Symposium on Graph Drawing, 2001, pp. 103-114
+\end{frame}
+
+
+
+% Références
+\setbeamertemplate{frametitle continuation}{}
+% Page 24 : Non-unicité du cactus
+\begin{frame}{Non-unicité de la représentation cactus}
+    \small
+    Le théorème DKL assure l'existence d'une structure cactus, mais cette structure n'est pas unique. Par exemple pour un cycle de 3 nœuds, les deux représentations suivantes sont valides :
+
+    \vspace{0.4cm}
+    \begin{center}
+    \begin{tikzpicture}[scale=1.0]
+      % Graphe de gauche (Cycle)
+      \begin{scope}[xshift=-3cm]
+        \draw (0,0) circle (1.2);
+        \node[draw, circle, fill=white, inner sep=0pt, minimum size=0.25cm, label=210:1] at (210:1.2) {};
+        \node[draw, circle, fill=white, inner sep=0pt, minimum size=0.25cm, label=330:2] at (330:1.2) {};
+        \node[draw, circle, fill=white, inner sep=0pt, minimum size=0.25cm, label=90:3] at (90:1.2) {};
+      \end{scope}
+      
+      \draw[<->, thick] (-0.5, 0) -- (0.5, 0);
+
+      % Graphe de droite (Etoile)
+      \begin{scope}[xshift=3cm]
+        \node[draw, circle, fill=gray!30, inner sep=0pt, minimum size=0.25cm] (C) at (0,0) {};
+        \node[draw, circle, inner sep=0pt, minimum size=0.25cm, label=210:1] (1) at (210:1.5) {};
+        \node[draw, circle, inner sep=0pt, minimum size=0.25cm, label=330:2] (2) at (330:1.5) {};
+        \node[draw, circle, inner sep=0pt, minimum size=0.25cm, label=90:3] (3) at (90:1.5) {};
+        \draw (C) -- (1);
+        \draw (C) -- (2);
+        \draw (C) -- (3);
+      \end{scope}
+    \end{tikzpicture}
+    \end{center}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Références}
+    \setbeamertemplate{bibliography item}[text]
+    \begin{thebibliography}{99}
+    \tiny
+    \bibitem[1]{DKL76}
+    Efim A. Dinitz, Alexander V. Karzanov, et Michael V. Lomonosov, "On the structure of the system of minimum edge cuts of a graph," \textit{Studies in Discrete Mathematics} (in Russian), ed. A.A. Fridman, 290-306, Nauka (Moskva), 1976.
+    \bibitem[2]{FF09}
+    Tam\'as Fleiner et Andr\'as Frank, "A quick proof for the cactus representation of mincuts," EGRES QP-2009-03, Egervary Research Group, Budapest, 2009.
+    \bibitem[3]{HHS24}
+    Zhongtian He, Shang-En Huang et Thatchaphol Saranurak, "Cactus Representation of Minimum Cuts: Derandomize and Speed up," 2024. \url{https://arxiv.org/pdf/2401.10856v1}, \url{https://www.youtube.com/watch?v=CLT-owbO26E}
+    \bibitem[4]{KS96}
+    David R. Karger et Clifford Stein, "A new approach to the minimum cut problem," \textit{Journal of the ACM (JACM)}, Volume 43, Issue 4, Pages 601-640, 1996.
+    \bibitem[5]{KT86}
+    A. V. Karzanov et E. A. Timofeev, "Efficient algorithms for finding all minimum edge cuts of a nonoriented graph," \textit{Cybernetics} 22, 156-162, 1986.
+    \end{thebibliography}
+\end{frame}
+
+\end{document}

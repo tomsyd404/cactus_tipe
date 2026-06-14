@@ -1,0 +1,435 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\geometry{margin=2cm}
+\usepackage{listings} % affichage du code
+\usepackage{tcolorbox}
+\usepackage{stmaryrd} % intervalle d'entiers
+\usepackage{tikz}
+
+\usepackage[french,ruled,vlined,algopart]{algorithm2e} %\Pour, \KwTo, \Si, \Retour, \Tq, \Donnees, \Resultat, \Repeter
+% Numérotation simple : Algorithme 1, Algorithme 2, ...
+\renewcommand{\thealgocf}{\arabic{algocf}}
+% \Tq{cond}{...}               tant que	  Boucle while
+% \Pour{init}{cond}{maj}{...}	 pour	      Boucle for
+% \Si{cond}{...}               si       	Condition if
+% \Sinon{...}	                 sinon	    Else
+% \Retour{val}                 retourner	Return
+
+\newtheorem{definition}{Définition}
+\newtheorem{theoreme}{Théorème}
+\newtheorem{lemme}{Lemme}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollaire}{Corollaire}
+\newtheorem{remarque}{Remarque}
+
+\newtheorem{propriete}{Propri\'et\'e}
+
+\newtcolorbox{cnxTrick}{
+  colback=blue!5!white,
+  colframe=blue!75!black,
+  title=CnxTrick,
+  fonttitle=\bfseries
+}
+
+\lstdefinelanguage{ocaml}{
+  morekeywords={let, in, match, with, type, module, open, fun, function, rec, struct, sig, end, if, then, else, begin},
+  sensitive=true,
+  morecomment=[s]{(*}{*)},
+  morestring=[b]",
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  columns=fullflexible,
+  breaklines=true,
+  language=ocaml,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=5pt,
+  backgroundcolor=\color{white},
+  showspaces=false,
+  showtabs=false,
+  tabsize=2,
+  breakatwhitespace=false,
+  escapeinside={(*@}{@*)}
+}
+
+\title{\textbf{Repr\'esentation Cactus des Coupes Minimales}}
+\author{Tianrui Jiang, MPI, 2025-2026}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\begin{abstract}
+L'analyse des coupes minimales est un probl\`eme fondamental en th\'eorie des graphes. Ce TIPE porte sur la repr\'esentation cactus, issue du th\'eor\`eme de Dinitz-Karzanov-Lomonosov, qui permet de mod\'eliser de mani\`ere compacte l'ensemble de toutes les coupes minimales d'un graphe. Nous \'etudions les propri\'et\'es th\'eoriques de cette structure ainsi que les m\'ethodes algorithmiques, notamment l'algorithme de Karger-Stein, permettant d'identifier ces coupes efficacement.
+\end{abstract}
+
+\section{Introduction à la représentation Cactus}
+
+\begin{definition}
+Soit $G = (V, E)$ un graphe non-orient\'e et non pond\'er\'e, $V$ l'ensemble des sommets et $E$ l'ensemble des ar\^etes. $n = |V|$ et $m = |E|$.
+\end{definition}
+
+Dans la suite, le graphe $G$ \'etudi\'e a des ar\^etes non-orient\'ees et non-pond\'er\'ees.
+
+L'étude de la connectivité d'un graphe passe souvent par l'analyse de ses \textbf{coupes minimales} --- le plus petit ensemble d'arêtes dont la suppression déconnecte le graphe. Le théorème de Dinitz-Karzanov-Lomonosov (DKL) montre que l'ensemble de ces coupes peut être représenté de manière extrêmement compacte par une structure appelée \textbf{cactus}.
+
+Intuitivement, un cactus est un graphe connexe dans lequel chaque arête appartient à au plus un cycle. Cette structure permet de visualiser toutes les coupes minimales d'un graphe complexe à travers une topologie simplifiée de cycles et de ponts.
+
+Afin d'illustrer concr\`etement cette structure, la figure ci-dessous montre un graphe quelconque (\`a gauche) avec sa repr\'esentation cactus (\`a droite).
+
+\begin{center}
+\includegraphics[width=0.8\textwidth]{cactus_dense.png}
+\end{center}
+
+\section{Les coupes et les calculs d'ar\^etes}
+\label{sec:calculs}
+
+
+\begin{definition}
+Pour tout ensemble de sommets non vide $X \varsubsetneq V$, $\Delta(X)$ d\'esigne l'ensemble des ar\^etes reliant $X$ et $V-X$ et est appel\'e une \textbf{coupe}, avec $X$ et $V-X$ les deux \textbf{parties} de la coupe.
+
+Une coupe est \textbf{\'etoil\'ee} si l'une des deux parties est de taille 1. Dans le cas contraire, il s'agit d'une coupe \textbf{non d\'eg\'en\'er\'ee}.
+\end{definition}
+
+Dans la suite, sans pr\'ecision, un ensemble signifiera un ensemble de sommets.
+
+\begin{lemme}
+Soit $\emptyset \varsubsetneq X \varsubsetneq V$ et $\emptyset \varsubsetneq Y \varsubsetneq V$. Si $\Delta(X) = \Delta(Y)$, alors $X = Y$ ou $X = V-Y$.
+\end{lemme}
+
+\begin{proof}
+Soit $a \in X$. Sans perte de g\'en\'eralit\'e, supposons $a \in Y$.
+
+Pour tout $b \in X$, un chemin de $a$ \`a $b$ traverse un nombre \textbf{pair} d'ar\^etes de la coupe $\Delta(X) = \Delta(Y)$. Puisque $a \in Y$, on en d\'eduit que $b \in Y$. Donc $X \subset Y$.
+
+Pour tout $c \in V-X$, un chemin de $a$ \`a $c$ traverse un nombre \textbf{impair} d'ar\^etes de la coupe. Puisque $a \in Y$, on en d\'eduit que $c \in V-Y$. Donc $V-X \subset V-Y$, soit $Y \subset X$.
+
+Conclusion : $X = Y$. (Si $a \in V-Y$, le m\^eme raisonnement donne $X = V-Y$.)
+\end{proof}
+
+\begin{definition}
+Le \textbf{degr\'e} d'une partie $X$ est $d(X) = |\Delta(X)|$. Pour deux ensembles de sommets $X$ et $Y$, $d(X,Y)$ d\'esigne le nombre d'ar\^etes reliant $X-Y$ et $Y-X$ et $\overline{d}(X,Y)$ d\'esigne le nombre d'ar\^etes reliant $X \cap Y$ et $V - (X \cup Y)$.
+
+En particulier, pour un sommet $x$, $d(\{ x \}) = d(x)$ est le degr\'e du sommet $x$. Pour deux sommets distincts $x \neq y$, $d(x,y)$ est le nombre d'ar\^etes multiples reliant $x$ et $y$.
+\end{definition}
+
+
+\begin{lemme}
+\leavevmode \vspace{-2em}
+\begin{align}
+d(X) + d(Y) & = d(X \cap Y) + d(X \cup Y) + 2d(X,Y) \label{eq:1} \\
+d(X) + d(Y) & = d(X-Y) + d(Y-X) + 2\overline{d}(X,Y) \label{eq:2} \\
+d(X \cap Y) & = d(X \cap Y, X-Y) + d(X \cap Y, Y-X) + \overline{d}(X,Y) \label{eq:3} \\
+d(X) - \overline{d}(X,Y) & = d(X-Y) - d(X-Y, X \cap Y) + d(X \cap Y, Y-X) \label{eq:4} \\
+d(\{ x, y\}) & = d(x) + d(y) - 2d(x,y) \label{eq:5}
+\end{align}
+\end{lemme}
+
+
+\section{Les coupes minimales et le lemme fondamental}
+\label{sec:fondamental}
+
+\begin{definition}
+Deux ensembles de sommets $X$ et $Y$ sont \textbf{crois\'es} si aucun des $X-Y$, $Y-X$, $X \cap Y$, $V-(X \cup Y)$ n'est vide. Deux coupes $\Delta(X)$ et $\Delta(Y)$ sont \textbf{crois\'ees} si $X$ et $Y$ sont crois\'es.
+\end{definition}
+
+\begin{definition}
+Soit $k \in \mathbb{N}^\ast$. $G = (V, E)$ est \textbf{$k$-ar\^ete-connexe} si toute coupe de $G$ contient au moins $k$ ar\^etes. Une coupe d'un graphe $G$ $k$-ar\^ete-connexe est  dite \textbf{coupe minimale} si elle a exactement $k$ ar\^etes.
+\end{definition}
+
+\begin{definition}
+Un ensemble de sommets $T \subset V$ est \textbf{parfait} si $d(T) = k$. Un tel ensemble parfait est \textbf{non d\'eg\'en\'er\'e} si $|T| > 1$ et $|V-T| > 1$. Donc un ensemble de sommets $T$ parfait est non d\'eg\'en\'er\'e si et seulement si $T$ et $V-T$ forment deux parties d'une coupe minimale non d\'eg\'en\'er\'ee.
+\end{definition}
+
+Nous pouvons \'etendre la d\'efinition des ensembles de sommets crois\'es aux ensembles parfaits et aux coupes (minimales). Une famille $\mathcal{F}$ d'ensembles de sommets est sans croisement s'il n'existe pas deux ensembles $X, Y \in \mathcal{F}$ tels que $X \neq Y$ et que $X$ et $Y$ sont crois\'es.
+
+\begin{proposition}
+Soit $G = (V, E)$ un graphe $k$-ar\^ete-connexe. Soit $X$ et $Y$ deux ensembles de sommets parfaits. Si $X$ et $Y$ sont crois\'es, alors $X-Y$, $Y-X$, $X \cap Y$, $X \cup Y$ sont parfaits. De plus $d(X,Y) = 0$ et $\overline{d}(X,Y) = 0$.
+\end{proposition}
+
+\begin{proof}
+D'apr\`es la formule \eqref{eq:1}, nous avons
+$$k + k = d(X) + d(Y) = d(X \cap Y) + d(X \cup Y) + 2d(X,Y) \geq k + k + 0 = 2k$$
+Donc $d(X \cap Y) = k$, $d(X \cup Y) = k$ et $d(X,Y) = 0$. De m\^eme, d'apr\`es la formule \eqref{eq:2}, nous avons
+$$k + k = d(X) + d(Y) = d(X-Y) + d(Y-X) + 2\overline{d}(X,Y) \geq k + k + 0 = 2k$$
+Nous en d\'eduisons que $d(X-Y) = k$, $d(Y-X) = k$ et $\overline{d}(X,Y) = 0$.
+\end{proof}
+
+\begin{lemme}[Fondamental]
+Soit $G = (V, E)$ un graphe $k$-ar\^ete-connexe qui poss\`ede une coupe minimale non d\'eg\'en\'er\'ee o\`u toute coupe minimale non d\'eg\'en\'er\'ee croise une autre coupe minimale non d\'eg\'en\'er\'ee. Alors $k$ est pair et le cactus de $G$ forme un cycle dont chaque ar\^ete repr\'esente $k/2$ ar\^etes multiples.
+\end{lemme}
+
+\begin{proof}
+Soit $X$ et $Y$ deux ensembles de sommets parfaits non d\'eg\'en\'er\'es tels que $X$ et $Y$ soient crois\'es. Par la proposition, $d(X-Y) = k$ et $\overline{d}(X,Y) = 0$. Donc par la formule \eqref{eq:3}, nous avons
+$$k = d(X \cap Y) = d(X \cap Y, X-Y) + d(X \cap Y, Y-X)$$
+Si $k$ est impair, nous avons $d(X \cap Y, X-Y) \neq d(X \cap Y, Y-X)$. Alors par la formule \eqref{eq:4}, nous avons
+$$k = d(X) = d(X-Y) - d(X-Y, X \cap Y) + d(X \cap Y, Y-X) \neq d(X-Y) = k$$
+Absurde ! Par cons\'equent, $k$ est pair. Le reste de la d\'emonstration est d\'etaill\'e en \ref{annexe:fondamental}.
+\end{proof}
+
+
+
+
+\section{Le th\'eor\`eme de Dinitz-Karzanov-Lomonosov (DKL)}
+\label{sec:dkl}
+
+\begin{definition}
+Soit $k \in \mathbb{N}^*$. Un \textbf{cactus} est un graphe connexe dans lequel chaque arête appartient à au plus un cycle. Chaque ar\^ete du cactus possède un poids de $k/2$, faisant de ce graphe une structure $2$-ar\^ete-connexe. Dans cette repr\'esentation, les coupes minimales du cactus (de poids total $k$) correspondent exactement aux paires d'ar\^etes appartenant au m\^eme cycle ou à un pont (modélisé par un cycle de longueur 2).
+\end{definition}
+
+\begin{remarque}
+Lorsque $k$ est impair, le cactus ne peut contenir que des cycles de longueur 2 (repr\'esentant les ponts du graphe original). On peut alors l'identifier \`a un arbre dont chaque ar\^ete possède une pond\'eration $k$.
+\end{remarque}
+
+Le th\'eor\`eme DKL suivant montre que les coupes minimales d'un graphe quelconque poss\`edent la m\^eme structure que celles d'un cactus.
+
+\begin{theoreme}[DKL]
+Soit $k \in \mathbb{N}^\ast$ et $G = (V, E)$ un graphe dont la cardinalit\'e de la coupe minimale est $k$. Il existe un cactus $C = (U, F)$ et une application $\varphi : V \to U$ tels que pour toute coupe minimale de $C$ (consistant en un pont ou en deux ar\^etes d'un m\^eme cycle) s\'eparant $U$ en $U_1$ et $U_2$, les ensembles $\varphi^{-1}(U_1)$ et $\varphi^{-1}(U_2)$ forment une coupe minimale de $G$. De plus, toute coupe minimale de $G$ peut \^etre construite de cette mani\`ere. Autrement dit, $X$ est un ensemble parfait de $G$ si et seulement si $\varphi(X)$ est un ensemble parfait de $C$.
+\end{theoreme}
+
+\begin{proof}
+R\'ecurrence sur $|V|$. Le th\'eor\`eme est trivial pour $|V| \leq 2$. Supposons $|V| \geq 3$.
+
+Supposons d'abord que toute coupe minimale est une coupe \'etoil\'ee et que $v_1, \cdots, v_h$ les sommets de degr\'e $k$. Soit $U = \{ u_0, u_1, \cdots, u_h \}$ les sommets d'un cactus $C$. $u_0$ et $u_i$ sont reli\'es par une ar\^ete multiple, pour tout $i \in \llbracket 1, h \rrbracket$. Soit $\varphi : V \to U$ d\'efini par $\varphi(v_i) = u_i$, $\forall i \in \llbracket 1, h \rrbracket$ et $\varphi(v) = u_0$, $\forall v \in V-\{v_1, \cdots, v_h\}$. Alors le th\'eor\`eme est v\'erifi\'e avec $C$ et $\varphi$.
+
+Supposons maintenant qu'il existe une coupe minimale non d\'eg\'en\'er\'ee. Par d\'efinition, nous avons $|V| \geq 4$. Si toute coupe minimale croise une autre coupe minimale, le th\'eor\`eme r\'esulte imm\'ediatement du lemme fondamental. Nous pouvons donc supposer l'existence d'une coupe minimale \textbf{non d\'eg\'en\'er\'ee} $B$ avec deux parties $V_1$ et $V_2$ qui ne croise aucune autre coupe minimale.
+
+Soit $j \in \{ 1, 2 \}$, $G_j$ d\'esigne le graphe obtenu \`a partir de $G$ en contractant $V_j$ en un sommet $v_j$ tel que $d_{G_j}(v_j) = k$ et pour tout $u \in V-V_j$, le nombre d'ar\^etes reliant $u$ et $v_j$ est le m\^eme qu'entre $V_j$ et $u$. Par l'hypoth\`ese de r\'ecurrence, les coupes minimales de $G_j$ sont repr\'esent\'ees par un cactus $C_j = (U_j, F_j)$ et une application $\varphi_j $. Par construction, $U_1 \cap U_2 = \emptyset$.
+
+Puisque $d_{G_j}(v_j) = k$, le sommet $u_j = \varphi_j(v_j)$ est incident \`a deux ar\^etes de poids $k/2$ et $v_j$ est le seul sommet de $G_j$ tel que $\varphi_j(v_j) = u_j$. On construit alors $C$ en identifiant $u_1$ et $u_2$. Soit $\varphi : V \to U$,
+$$\varphi(v) = \Big\{
+\begin{array}{ll}
+\varphi_1(v) & \text{si } v \in V_2 \\
+\varphi_2(v) & \text{si } v \in V_1
+\end{array}$$
+Comme aucune coupe minimale croise $B$, une coupe minimale de $G$ autre que $B$ est soit une coupe minimale de $G_1$, soit une coupe minimale de $G_2$. Ainsi $C$ et $\varphi$ fournissent une repr\'esentation cactus des coupes minimales de $G$.
+\end{proof}
+
+
+\section{Toutes les coupes minimales}
+
+L'impl\'ementation de la construction d'un cactus se fait en deux \'etapes. La premi\`ere consiste \`a identifier toutes les coupes minimales. Puis, on peut appliquer des algorithmes comme celui de Karzanov-Timofeev \cite{KT86} pour construire effectivement la structure cactus.
+
+Dans cette \'etude, nous nous contentons de la premi\`ere \'etape, et nous renvoyons les lecteurs aux travaux de Karzanov et Timofeev \cite{KT86} pour la seconde partie.
+
+\subsection{Algorithme de Karger}
+\label{sec:karger}
+
+\begin{algorithm}[H]
+\caption{Algorithme de Karger - Proc\'edure $Contract(G, k)$}
+\Tq{$G$ a au moins $k+1$ sommets}{
+  Choisir une ar\^ete al\'eatoire $(v, w)$ uniform\'ement parmi les ar\^etes de $G$\;
+  Contracter l'ar\^ete $(v, w)$, i.e. $G \gets G/(v, w)$\;
+}
+\Retour{$G$}
+\end{algorithm}
+
+\begin{propriete}\label{pro:9}
+Une coupe minimale $(A, B)$ survit aux contractions jusqu'\`a $k$ sommets avec une probabilit\'e $\geq \frac{\binom{k}{2}}{\binom{n}{2}}$.
+\end{propriete}
+
+\begin{proof}
+Soit $c$ la valeur de la coupe minimale d'un graphe $G$ avec $n$ sommets. Le degr\'e de chaque sommet $u$ est $\geq c$. Le lemme des poign\'ees de mains dit que $2m = \sum d_G(u_i) \geq n \cdot c$.
+
+Donc $\frac{c}{m} \leq \frac{2}{n}$. La probabilit\'e de ne pas contracter une ar\^ete de la coupe minimale est donc $1 - \frac{c}{m} \geq 1 - \frac{2}{n} = \frac{n-2}{n}$. \`A chaque it\'eration, le nombre de sommets est r\'eduit de 1. Donc la probabilit\'e que la coupe minimale survive jusqu'\`a $k$ sommets est au moins :
+\[ \frac{n-2}{n} \cdot \frac{n-3}{n-1} \cdot \dots \cdot \frac{k}{k+2} \cdot \frac{k-1}{k+1} = \frac{k(k-1)}{n(n-1)} = \frac{\binom{k}{2}}{\binom{n}{2}} \qedhere \]
+\end{proof}
+
+L'algorithme pour contracter une ar\^ete est de complexit\'e $O(n)$. Donc $Contract(G, k)$ est de complexit\'e $O(n(n - k))$ en temps.
+
+\subsection{Algorithme de Karger-Stein}
+
+\begin{algorithm}[H]
+\caption{Algorithme de Karger-Stein - Proc\'edure $RecursiveContract(G)$}
+\Donnees{Un graphe $G$ avec $n$ sommets}
+\Si{$G$ poss\`ede moins de 7 sommets}{
+  $G' \gets Contract(G, 2)$\;
+  \Retour{la valeur de la coupe $(A, B)$ dans $G'$}
+}
+\Sinon{
+  \Repeter{deux fois}{
+    $G' \gets Contract(G, \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil)$\;
+    $RecursiveContract(G')$\;
+  }
+  \Retour{la plus petite des deux valeurs obtenues}
+}
+\end{algorithm}
+
+\begin{propriete}
+La complexit\'e de $RecursiveContract(G)$ est de $O(n^2 \log n)$ en temps et $O(n^2)$ en espace.
+\end{propriete}
+
+\begin{proof}
+Comme remarqu\'e plus haut, $Contract(G, \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil)$ s'ex\'ecute en temps $O(n(n - \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil)) = O(n^2)$. Nous avons une relation r\'ecursive sur le temps d'ex\'ecution :
+\[ T(n) = 2 \left( n^2 + T \left( \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil \right) \right) \]
+Par r\'ecurrence, nous pouvons \'etablir $T(n) = O(n^2 \log n)$.
+
+Notons $n_k$ la taille du graphe \`a la $k$-\`eme it\'eration ($n_1 = n$ et $n_{k+1} = \left\lceil \frac{n_k}{\sqrt{2}} + 1 \right\rceil$). Avec une impl\'ementation na\"ive avec une matrice d'adjacence, nous utilisons $O(n_k^2)$ en espace. Donc au total, cela fait $O(\sum_{k} n_k^2) = O(n^2)$ en espace. \qedhere
+\end{proof}
+
+\begin{propriete}
+L'algorithme de $RecursiveContract$ trouve une coupe minimale avec une probabilit\'e d'au moins $\frac{1}{10 \ln n}$.
+\end{propriete}
+
+\begin{proof}
+Par la propri\'et\'e \ref{pro:9}, la probabilit\'e qu'une coupe minimale survive \`a la contraction est d'au moins :
+\[ \frac{\left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil \left( \left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil - 1 \right)}{n(n - 1)} \geq \frac{1}{2} \]
+Pour le cas de base ($n \leq 6$), la probabilit\'e qu'une coupe minimale survive est d'au moins $\frac{1}{\binom{n}{2}} \geq \frac{1}{\binom{6}{2}} = \frac{1}{15}$. Par r\'ecurrence, nous avons pour $P(n)$ la borne inf\'erieure de cette probabilit\'e :
+\[ P(n) \geq \begin{cases} 1 - \left(1 - \frac{1}{2} P\left(\left\lceil \frac{n}{\sqrt{2}} + 1 \right\rceil \right) \right)^2 & \text{si } n \geq 7, \\ \frac{1}{15} & \text{sinon.} \end{cases} \]
+Nous avons donc $p_0 = \frac{1}{15}$ et $p_{k+1} \geq 1 - (1 - \frac{1}{2} p_k)^2 = p_k - \frac{1}{4} p_k^2$. Soit $z_k = \frac{4}{p_k} - 1$, alors $p_k = \frac{4}{z_k+1}$. On en d\'eduit $z_0 = 59$ et $z_{k+1} \leq z_k + 1 + \frac{1}{z_k}$. Cherchons une borne sup\'erieure de $z_k$. Comme $z_k \geq 3$ (car $z_0 = 59$), on a $z_{k+1} \leq z_k + 1 + \frac{1}{z_k} \leq z_k + \frac{4}{3}$. Donc $z_k \leq z_0 + \frac{4}{3}k$, d'o\`u
+\[ p_k = \frac{4}{z_k+1} \geq \frac{4}{60 + \frac{4}{3}k} = \frac{1}{15 + \frac{k}{3}} \]
+Regardons la profondeur de la r\'ecursion. Initialement $n_1 = n$ et $n_{k+1} = \left\lceil \frac{n_k}{\sqrt{2}} + 1 \right\rceil < \frac{n_k}{\sqrt{2}} + 2$, d'o\`u $n_{k+1} - (4+2\sqrt{2}) < \frac{1}{\sqrt{2}}(n_k - (4+2\sqrt{2}))$. Ainsi $n_k - (4+2\sqrt{2}) < \left(\frac{1}{\sqrt{2}}\right)^{k-1}(n - 4 - 2\sqrt{2}) < \left(\frac{1}{\sqrt{2}}\right)^{k-1}n$. La profondeur $k$ est la plus grande valeur telle que $n_k > 6$, donc $n_k \geq 7$. On a $3 - 2\sqrt{2} \leq n_k - (4+2\sqrt{2}) < \left(\frac{1}{\sqrt{2}}\right)^{k-1}n$, d'o\`u $(\sqrt{2})^{k-1} < \frac{n}{3-2\sqrt{2}} = n(3+2\sqrt{2})$. On en d\'eduit $k - 1 < 2 \log_2 n + 2 \log_2(3+2\sqrt{2}) < 2 \log_2 n + 5,1$. D'o\`u $k \leq 2 \log_2 n + 6$ et :
+\[ p_k \geq \frac{1}{15 + \frac{1}{3}(2\log_2 n + 6)} = \frac{1}{17 + \frac{2}{3}\log_2 n} = \frac{1}{17 + \frac{2}{3 \ln 2}\ln n} > \frac{1}{17 + 0,97 \ln n} \geq \frac{1}{10 \ln n} \quad (\text{car } n \geq 7) \qedhere \]
+\end{proof}
+
+\subsection{Toutes les coupes minimales - la complexité}
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=blue!75!black, title=Toutes les coupes minimales]
+Toutes les coupes minimales d'un graphe non-orienté peuvent être trouvées en temps $O(n^2 \log^3 n)$ avec une probabilité très haute.
+\end{tcolorbox}
+
+
+\begin{proof}
+D'apr\`es le th\'eor\`eme DKL, il y a au maximum $\binom{n}{2}$ coupes minimales. R\'ep\'etons $40 \ln^2 n$ fois $RecursiveContract$, la probabilit\'e de rater une coupe minimale donn\'ee est environ :
+\[ \left( 1 - \frac{1}{10 \ln n} \right)^{10 \ln n \cdot 4 \ln n} \sim \left( \frac{1}{e} \right)^{4 \ln n} = \frac{1}{n^4} \]
+Par cons\'equent, la probabilit\'e de rater l'une des $\binom{n}{2}$ coupes minimales est d'environ :
+\[ \binom{n}{2} \cdot \frac{1}{n^4} < \frac{1}{2n^2} \qedhere \]
+\end{proof}
+
+\section{Conclusion}
+
+Le th\'eor\`eme DKL montre qu'il y a au maximum $\binom{n}{2}$ coupes minimales pour un graphe avec $n$ sommets. Ces coupes peuvent être représentées de manière compacte par un cactus de taille $O(n)$.
+
+La m\'ethode probabiliste de Karger-Stein \cite{KS96} pour identifier toutes les coupes minimales, combin\'ee avec l'algorithme de Karzanov-Timofeev \cite{KT86}, fournit une impl\'ementation \'el\'egante pour la construction de cactus en temps $O(n^2 \log^3 n)$ et en espace $O(n^2)$. Notre impl\'ementation bas\'ee sur cette m\'ethode comprend environ 400 lignes de code, ce qui est trop volumineux pour être inclus dans ce rapport.
+
+Enfin, les travaux r\'ecents de He, Huang et Saranurak \cite{HHS24} permettent d'am\'eliorer cette complexit\'e temporelle \`a $O(m \log^2 n)$.
+
+\appendix
+\renewcommand{\thesection}{Annexe \arabic{section}}
+
+\section{Suite de la d\'emonstration du Lemme Fondamental}
+\label{annexe:fondamental}
+
+Puisque le compl\'ement d'un ensemble de sommets parfait est parfait, nous avons les propri\'et\'es suivantes :
+
+\begin{propriete}\label{pro:1}
+Pour tout ensemble parfait $T$ et tout sommet $v \in V$, il y a un ensemble parfait de sommets $S$ qui croise $T$ et contient $v$.
+\end{propriete}
+
+\begin{proof}[D\'emonstration de la propri\'et\'e \ref{pro:1}]
+L'existence d'un tel $S$ qui croise $T$ vient de l'hypoth\`ese du lemme. Si jamais $v \not\in S$, nous avons $v \in V-S$, et $V-S$ et $T$ sont aussi crois\'es. \hfill \qedhere
+\end{proof}
+
+\begin{propriete}\label{pro:2}
+Les sommets de $G$ sont de degr\'e $k$.
+\end{propriete}
+
+\begin{proof}[D\'emonstration de la propri\'et\'e \ref{pro:2}]
+$G$ est $k$-ar\^ete-connexe, donc $d(v) \geq k$ pour tout $v \in V$. Raisonnons par l'absurde\footnote{$d(v) \geq k$ car sinon la coupe \'etoil\'ee du centre $v$ est de cardinalit\'e inf\'erieure \`a $k$, ce qui est absurde.}. Soit $v \in V$ tel que $d(v) > k$. Soit $T$ un ensemble de sommets parfait \textbf{minimal} contenant $v$. (Si $v \not\in T$, nous pouvons prendre $V-T$ \`a la place de $T$.) Par la propri\'et\'e \ref{pro:1}, il existe un ensemble parfait $X$ croisant $T$, contenant $v$. Par la proposition, $T \cap X$ est parfait et $|T| > | T \cap X| \geq 2$ car $d(v) > k$. Contradiction \`a la minimalit\'e de $T$. \hfill \qedhere
+\end{proof}
+
+\begin{propriete}\label{pro:3}
+Si $T = \{ x, y \}$ est un ensemble parfait, le nombre d'ar\^etes reliant $x$ et $y$ est $d(x,y) = k/2$.
+\end{propriete}
+
+\begin{proof}[D\'emonstration de la propri\'et\'e \ref{pro:3}]
+Par la formule \eqref{eq:5}, $k = d(T) = d(x) + d(y) - 2d(x,y) = k + k - 2d(x,y)$. On en d\'eduit :
+\[ d(x,y) = k/2 \qedhere \]
+\end{proof}
+
+\begin{propriete}\label{pro:4}
+Soit $v \in V$ et $v \in T$ un ensemble parfait et non d\'eg\'en\'er\'e. Alors $T$ contient un sous-ensemble de 2 sommets parfait contenant $v$.
+\end{propriete}
+
+\begin{proof}[D\'emonstration de la propri\'et\'e \ref{pro:4}]
+R\'ecurrence sur la cardinalit\'e de $T$. Lorsque $|T| = 2$, la propri\'et\'e est vraie. Supposons $|T| \geq 3$. Par la propri\'et\'e \ref{pro:1}, il existe un ensemble parfait $X$ croisant $T$ et contenant $v$. $T \cap X$ est aussi parfait. Si $|T \cap X| \geq 2$, par l'hypoth\`ese de r\'ecurrence sur $T \cap X$, la propri\'et\'e est v\'erifi\'ee. Traitons alors le cas $T \cap X = \{ v \}$. Par la proposition, $T' = T-X = T - v$ est un ensemble parfait et non d\'eg\'en\'er\'e. Par la propri\'et\'e \ref{pro:1}, il existe un ensemble parfait et non d\'eg\'en\'er\'e $X'$ croisant $T'$ et contenant $v$. Alors soit $X' \subset T$, soit $X'$ et $T$ sont crois\'es. Dans les deux cas, $T \cap X'$ est parfait et $|T| > |T \cap X'| \geq 2$. Par l'hypoth\`ese de r\'ecurrence sur $T \cap X'$, la propri\'et\'e est v\'erifi\'ee. \hfill \qedhere
+\end{proof}
+
+\begin{propriete}\label{pro:5}
+Pour tout sommet $v$, il existe deux ensembles parfaits de deux sommets contenant $v$.
+\end{propriete}
+
+\begin{proof}[D\'emonstration de la propri\'et\'e \ref{pro:5}]
+Par la propri\'et\'e \ref{pro:4}, nous avons l'existence d'un tel ensemble parfait $T_1 = \{ v, x \}$. Par la propri\'et\'e \ref{pro:1}, il y a un ensemble $T'$ parfait croisant $T_1$ et contenant $v$. Appliquer la propri\'et\'e \ref{pro:4} \`a $T'$, nous avons un sous-ensemble parfait de deux sommets $T_2$ de $T'$ contenant $v$. En plus, $T_2 \neq T_1$ car $T_1$ et $T'$ sont crois\'es, $T_1 - T' \neq \emptyset$ et $v \in T'$, donc $x \not\in T'$. Comme $T_2 \subset T'$, $x \not\in T_2$, d'o\`u $T_1 \neq T_2$. \hfill \qedhere
+\end{proof}
+
+Soit $\{ v, x \}$, $\{ v, y \}$ deux ensembles parfaits. Par la propri\'et\'e \ref{pro:3}, il y a exactement $k/2$ ar\^etes $(v,x)$ et $k/2$ ar\^etes $(v,y)$. Nous en d\'eduisons que tout sommet de $G$ poss\`ede exactement deux voisins. Comme $G$ est connect\'e, il forme un cycle en rempla\c{c}ant tous les $k/2$ ar\^etes multiples par une seule ar\^ete.
+
+
+
+\section{Application : Augmentation de la connectivité}
+
+La représentation cactus est l'outil privilégié pour résoudre le problème de l'\textbf{augmentation de la connectivité} :
+
+\begin{tcolorbox}[colback=blue!5!white, colframe=blue!75!black, title=Augmentation de la connectivité]
+Soit $G$ un graphe de connectivité par les arêtes $\lambda$ possédant $L$ feuilles dans sa représentation cactus. Le nombre minimum d'arêtes à ajouter pour obtenir une connectivité de $\lambda+1$ est égal à $\left\lceil L/2 \right\rceil$.
+\end{tcolorbox}
+
+Pour \'evaluer $L$, il faut d'abord bien d\'efinir ce qu'est une \textbf{feuille} dans un cactus. Intuitivement, ce sont les "extr\'emit\'es" de la structure. Topologiquement, un n{\oe}ud du cactus est consid\'er\'e comme une feuille s'il remplit l'une de ces deux conditions :
+\begin{enumerate}[nosep]
+  \item Il est de degr\'e 1 (c'est l'extr\'emit\'e d'un pont "en cul-de-sac").
+  \item Il est de degr\'e 2 et appartient \`a un cycle (il ne relie donc ce cycle \`a aucune autre structure).
+\end{enumerate}
+
+Le comptage devient alors tr\`es visuel. Tout n{\oe}ud qui connecte plusieurs structures (ponts ou cycles) agit comme un point d'articulation et n'est \textbf{pas} une feuille. Ainsi, chaque cycle de longueur $\ell$ poss\'edant $c$ points d'attache (sommets le reliant au reste du cactus) contient exactement $\ell - c$ feuilles.
+
+\noindent \textit{Exemples de comptage}.
+\begin{itemize}[nosep]
+  \item Un pont dont une extr\'emit\'e n'est attach\'ee \`a rien d'autre donne $1$ feuille.
+  \item Un cycle "terminal" de taille 9 (attach\'e au reste du cactus par un seul de ses sommets, donc $c = 1$) contribue pour $9 - 1 = 8$ feuilles.
+  \item Un cycle "de liaison" de taille 5 (travers\'e par le reste du graphe via $c = 2$ sommets d'attache) contribue pour $5 - 2 = 3$ feuilles.
+\end{itemize}
+
+Gr\^ace au cactus, le probl\`eme d'augmentation se r\'eduit \`a une analyse combinatoire de la structure~: l'id\'ee est de relier les feuilles entre elles pour ``couvrir'' toutes les coupes minimales actuelles. Chaque ar\^ete ajout\'ee entre deux feuilles \'elimine les coupes minimales qui les s\'eparent, d'o\`u la borne $\left\lceil L/2 \right\rceil$.
+
+
+
+\begin{thebibliography}{9}
+
+\bibitem{DKL76}
+Efim A. Dinitz, Alexander V. Karzanov, et Michael V. Lomonosov,
+\textit{On the structure of the system of minimum edge cuts of a graph},
+Studies in Discrete Mathematics (in Russian), ed. A.A. Fridman, 290-306, Nauka (Moskva), 1976.
+
+\bibitem{FF09}
+Tam\'as Fleiner et Andr\'as Frank,
+\textit{A quick proof for the cactus representation of mincuts},
+EGRES QP-2009-03, Egervary Research Group, Budapest, 2009.
+
+\bibitem{HHS24}
+Zhongtian He, Shang-En Huang et Thatchaphol Saranurak,
+\textit{Cactus Representation of Minimum Cuts: Derandomize and Speed up},
+2024,
+\url{https://arxiv.org/pdf/2401.10856v1},
+\url{https://www.youtube.com/watch?v=CLT-owbO26E}
+
+\bibitem{KS96}
+David R. Karger et Clifford Stein,
+\textit{A new approach to the minimum cut problem},
+Journal of the ACM (JACM), Volume 43, Issue 4, Pages 601-640, 1996.
+
+\bibitem{KT86}
+A. V. Karzanov et E. A. Timofeev,
+\textit{Efficient algorithms for finding all minimum edge cuts of a nonoriented graph},
+Cybernetics 22, 156-162, 1986.
+
+\end{thebibliography}
+
+\end{document}
